@@ -17,20 +17,99 @@ Write-Host "Blender MCP installer for Windows" -ForegroundColor Cyan
 Write-Host "Install dir: $InstallDir"
 Write-Host "Branch:      $Branch"
 
+function Refresh-Path {
+    $paths = @(
+        [System.Environment]::GetEnvironmentVariable("Path", "Machine"),
+        [System.Environment]::GetEnvironmentVariable("Path", "User"),
+        (Join-Path $env:USERPROFILE ".local\bin"),
+        (Join-Path $env:ProgramFiles "Git\cmd"),
+        (Join-Path $env:ProgramFiles "nodejs"),
+        (Join-Path $env:APPDATA "npm"),
+        (Join-Path $env:LOCALAPPDATA "pnpm")
+    ) | Where-Object { $_ -and (Test-Path $_ -ErrorAction SilentlyContinue) -or ($_ -match ';') }
+    $env:Path = ($paths -join ";")
+}
+
+function Install-WithWinget([string]$PackageId, [string]$DisplayName) {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        return $false
+    }
+    Write-Host "Installing $DisplayName via winget ($PackageId)..."
+    winget install --id=$PackageId -e --accept-package-agreements --accept-source-agreements
+    Refresh-Path
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Ensure-Git {
+    if (Get-Command git -ErrorAction SilentlyContinue) { return }
+    [void](Install-WithWinget "Git.Git" "Git for Windows")
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        throw "git is required and could not be auto-installed. Install Git for Windows (https://git-scm.com/download/win), open a new terminal, and re-run."
+    }
+}
+
 function Ensure-Uv {
     if (Get-Command uv -ErrorAction SilentlyContinue) { return }
     Write-Host "Installing uv..."
+    $installed = $false
     try {
-        winget install --id=astral-sh.uv -e --accept-package-agreements --accept-source-agreements
+        $installed = Install-WithWinget "astral-sh.uv" "uv"
     } catch {
-        Write-Host "winget install failed; trying uv bootstrap script..."
-        irm https://astral.sh/uv/install.ps1 | iex
+        $installed = $false
     }
-    $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
-                [System.Environment]::GetEnvironmentVariable("Path", "User") + ";" +
-                (Join-Path $env:USERPROFILE ".local\bin")
+    if (-not $installed -or -not (Get-Command uv -ErrorAction SilentlyContinue)) {
+        Write-Host "winget install failed or unavailable; trying uv bootstrap script..."
+        irm https://astral.sh/uv/install.ps1 | iex
+        Refresh-Path
+    }
     if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
         throw "uv not found after install. Open a new terminal and re-run."
+    }
+}
+
+function Ensure-Python {
+    if (Get-Command python -ErrorAction SilentlyContinue) { return }
+    if (Get-Command py -ErrorAction SilentlyContinue) { return }
+    Write-Host "Python not found; installing Python 3.12..."
+    try {
+        [void](Install-WithWinget "Python.Python.3.12" "Python 3.12")
+    } catch {
+        Write-Warning "Could not auto-install Python via winget. uv will manage Python automatically for the project."
+    }
+    if (-not (Get-Command python -ErrorAction SilentlyContinue) -and -not (Get-Command py -ErrorAction SilentlyContinue)) {
+        Write-Warning "python is not on PATH yet. Continuing because uv can download and manage Python for this repo."
+    }
+}
+
+function Ensure-Node {
+    if (Get-Command node -ErrorAction SilentlyContinue) { return }
+    Write-Host "Node.js not found; installing Node.js LTS..."
+    try {
+        [void](Install-WithWinget "OpenJS.NodeJS.LTS" "Node.js LTS")
+    } catch {
+        Write-Warning "Could not auto-install Node.js via winget. Install Node.js LTS manually if needed."
+    }
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+        Write-Warning "node is not on PATH yet. You may need to open a new terminal after installation."
+    }
+}
+
+function Ensure-Pnpm {
+    if (Get-Command pnpm -ErrorAction SilentlyContinue) { return }
+    Write-Host "pnpm not found; installing pnpm..."
+    $installed = $false
+    try {
+        $installed = Install-WithWinget "pnpm.pnpm" "pnpm"
+    } catch {
+        $installed = $false
+    }
+    if ((-not $installed -or -not (Get-Command pnpm -ErrorAction SilentlyContinue)) -and (Get-Command npm -ErrorAction SilentlyContinue)) {
+        Write-Host "Trying npm install -g pnpm..."
+        npm install -g pnpm
+        Refresh-Path
+    }
+    if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
+        Write-Warning "pnpm could not be auto-installed. Open a new terminal and run 'npm install -g pnpm' if needed."
     }
 }
 
@@ -191,11 +270,12 @@ function Register-McpClients([string]$RepoRoot) {
     }
 }
 
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    throw "git is required. Install Git for Windows, then re-run."
-}
-
+Write-Host "Checking and auto-installing prerequisites (Git, uv, Python, Node.js, pnpm)..."
+Ensure-Git
 Ensure-Uv
+Ensure-Python
+Ensure-Node
+Ensure-Pnpm
 Ensure-Repo
 
 Write-Host "Syncing project with uv..."
