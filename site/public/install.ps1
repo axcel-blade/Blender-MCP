@@ -17,99 +17,91 @@ Write-Host "Blender MCP installer for Windows" -ForegroundColor Cyan
 Write-Host "Install dir: $InstallDir"
 Write-Host "Branch:      $Branch"
 
+# Adds the folders that installers put on PATH and keeps the entries this session already has.
 function Refresh-Path {
     $paths = @(
-        [System.Environment]::GetEnvironmentVariable("Path", "Machine"),
-        [System.Environment]::GetEnvironmentVariable("Path", "User"),
+        [Environment]::GetEnvironmentVariable("Path", "Machine"),
+        [Environment]::GetEnvironmentVariable("Path", "User"),
         (Join-Path $env:USERPROFILE ".local\bin"),
         (Join-Path $env:ProgramFiles "Git\cmd"),
         (Join-Path $env:ProgramFiles "nodejs"),
         (Join-Path $env:APPDATA "npm"),
-        (Join-Path $env:LOCALAPPDATA "pnpm")
-    ) | Where-Object { $_ -and (Test-Path $_ -ErrorAction SilentlyContinue) -or ($_ -match ';') }
-    $env:Path = ($paths -join ";")
+        (Join-Path $env:LOCALAPPDATA "pnpm"),
+        (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links"),
+        $env:Path
+    )
+    $env:Path = (($paths -join ";") -split ";" | Where-Object { $_ } | Select-Object -Unique) -join ";"
 }
 
-function Install-WithWinget([string]$PackageId, [string]$DisplayName) {
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        return $false
+# Returns the path of the first copy of a program that really runs. This skips the Microsoft
+# Store placeholder for python, and the .ps1 versions of npm and pnpm, which the default
+# Windows execution policy blocks.
+function Find-Program([string]$Name) {
+    $ErrorActionPreference = "Continue"  # error output of a program must not stop the installer
+    foreach ($command in @(Get-Command $Name -CommandType Application -All -ErrorAction SilentlyContinue)) {
+        try { $output = & $command.Source --version 2>$null } catch { continue }
+        if ($LASTEXITCODE -eq 0 -and $output) { return $command.Source }
     }
+}
+
+# Check the program again afterwards: winget also reports an error when nothing had to be done.
+function Install-WithWinget([string]$PackageId, [string]$DisplayName) {
+    $winget = Find-Program "winget"
+    if (-not $winget) { return }
     Write-Host "Installing $DisplayName via winget ($PackageId)..."
-    winget install --id=$PackageId -e --accept-package-agreements --accept-source-agreements
+    & $winget install "--id=$PackageId" -e --source winget --accept-package-agreements --accept-source-agreements | Out-Host
     Refresh-Path
-    return ($LASTEXITCODE -eq 0)
 }
 
 function Ensure-Git {
-    if (Get-Command git -ErrorAction SilentlyContinue) { return }
-    [void](Install-WithWinget "Git.Git" "Git for Windows")
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    if (Find-Program "git") { return }
+    Install-WithWinget "Git.Git" "Git for Windows"
+    if (-not (Find-Program "git")) {
         throw "git is required and could not be auto-installed. Install Git for Windows (https://git-scm.com/download/win), open a new terminal, and re-run."
     }
 }
 
 function Ensure-Uv {
-    if (Get-Command uv -ErrorAction SilentlyContinue) { return }
-    Write-Host "Installing uv..."
-    $installed = $false
-    try {
-        $installed = Install-WithWinget "astral-sh.uv" "uv"
-    } catch {
-        $installed = $false
-    }
-    if (-not $installed -or -not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    if (Find-Program "uv") { return }
+    Install-WithWinget "astral-sh.uv" "uv"
+    if (-not (Find-Program "uv")) {
         Write-Host "winget install failed or unavailable; trying uv bootstrap script..."
-        irm https://astral.sh/uv/install.ps1 | iex
+        # A separate process, because the script refuses to run under the default execution policy.
+        powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex" | Out-Host
         Refresh-Path
     }
-    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    if (-not (Find-Program "uv")) {
         throw "uv not found after install. Open a new terminal and re-run."
     }
 }
 
 function Ensure-Python {
-    if (Get-Command python -ErrorAction SilentlyContinue) { return }
-    if (Get-Command py -ErrorAction SilentlyContinue) { return }
-    Write-Host "Python not found; installing Python 3.12..."
-    try {
-        [void](Install-WithWinget "Python.Python.3.12" "Python 3.12")
-    } catch {
-        Write-Warning "Could not auto-install Python via winget. uv will manage Python automatically for the project."
-    }
-    if (-not (Get-Command python -ErrorAction SilentlyContinue) -and -not (Get-Command py -ErrorAction SilentlyContinue)) {
-        Write-Warning "python is not on PATH yet. Continuing because uv can download and manage Python for this repo."
+    if ((Find-Program "python") -or (Find-Program "py")) { return }
+    Install-WithWinget "Python.Python.3.12" "Python 3.12"
+    if (-not ((Find-Program "python") -or (Find-Program "py"))) {
+        Write-Warning "Python could not be auto-installed. Continuing because uv downloads and manages Python for this project."
     }
 }
 
 function Ensure-Node {
-    if (Get-Command node -ErrorAction SilentlyContinue) { return }
-    Write-Host "Node.js not found; installing Node.js LTS..."
-    try {
-        [void](Install-WithWinget "OpenJS.NodeJS.LTS" "Node.js LTS")
-    } catch {
-        Write-Warning "Could not auto-install Node.js via winget. Install Node.js LTS manually if needed."
-    }
-    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-        Write-Warning "node is not on PATH yet. You may need to open a new terminal after installation."
+    if (Find-Program "node") { return }
+    Install-WithWinget "OpenJS.NodeJS.LTS" "Node.js LTS"
+    if (-not (Find-Program "node")) {
+        Write-Warning "Node.js could not be auto-installed. Install Node.js LTS manually if needed: https://nodejs.org"
     }
 }
 
 function Ensure-Pnpm {
-    if (Get-Command pnpm -ErrorAction SilentlyContinue) { return }
-    Write-Host "pnpm not found; installing pnpm..."
-    $installed = $false
-    try {
-        $installed = Install-WithWinget "pnpm.pnpm" "pnpm"
-    } catch {
-        $installed = $false
-    }
-    if ((-not $installed -or -not (Get-Command pnpm -ErrorAction SilentlyContinue)) -and (Get-Command npm -ErrorAction SilentlyContinue)) {
-        Write-Host "Trying npm install -g pnpm..."
-        npm install -g pnpm
+    if (Find-Program "pnpm") { return }
+    $npm = Find-Program "npm"
+    if ($npm) {
+        Write-Host "Installing pnpm via npm..."
+        & $npm install -g pnpm@10 | Out-Host
         Refresh-Path
     }
-    if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
-        Write-Warning "pnpm could not be auto-installed. Open a new terminal and run 'npm install -g pnpm' if needed."
+    if (-not (Find-Program "pnpm")) { Install-WithWinget "pnpm.pnpm" "pnpm" }
+    if (-not (Find-Program "pnpm")) {
+        Write-Warning "pnpm could not be auto-installed. Run 'npm install -g pnpm@10' in a new terminal if needed."
     }
 }
 
