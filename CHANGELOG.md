@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-23
+
+### Added
+
+- The Windows installer installs Git, uv, Python, Node.js and pnpm if they are missing.
+
 ### Fixed
 
 - The Windows installer now works on a computer with the default PowerShell script policy, where installing pnpm was blocked.
