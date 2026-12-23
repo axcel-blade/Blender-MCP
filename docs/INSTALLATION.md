@@ -26,6 +26,8 @@ curl -LsSf https://axcel-blade.github.io/Blender-MCP/install.sh | sh
 
 This clones into `~/Blender-MCP` (override with `BLENDER_MCP_HOME`), checks out `main` (override with `BLENDER_MCP_BRANCH`), runs `uv sync`, and installs the addon.
 
+On Windows, the installer also installs Git, uv, Python, Node.js and pnpm if they are missing. On macOS and Linux it installs uv, which provides Python.
+
 The installers (Windows, macOS and Linux, one-line or local clone) also register `blender-mcp` with the real install path in every AI client they find:
 
 | Client | Windows | macOS / Linux |
