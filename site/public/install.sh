@@ -2,6 +2,7 @@
 # Blender MCP remote installer (macOS / Linux)
 # Usage:
 #   curl -LsSf https://axcel-blade.github.io/Blender-MCP/install.sh | sh
+#   curl -LsSf https://axcel-blade.github.io/Blender-MCP/install.sh | sh -s -- --uninstall
 
 set -eu
 # Run via `curl ... | sh`, so this may be dash, which has no pipefail before 0.5.13.
@@ -10,6 +11,57 @@ set -eu
 REPO_URL="${BLENDER_MCP_REPO:-https://github.com/axcel-blade/Blender-MCP.git}"
 BRANCH="${BLENDER_MCP_BRANCH:-main}"
 INSTALL_DIR="${BLENDER_MCP_HOME:-$HOME/Blender-MCP}"
+
+# Says what would be lost if the clone was deleted. Empty: nothing.
+unsaved_work() {
+  if [ ! -d "$1/.git" ]; then echo "it is not a Git clone"
+  elif ! command -v git >/dev/null 2>&1; then echo "Git is not there to check it for changes"
+  elif [ -n "$(git -C "$1" status --porcelain -- . ':(exclude)uv.lock')" ]; then echo "it has changed files"
+  elif [ -n "$(git -C "$1" log --branches --not --remotes --oneline)" ]; then echo "it has commits that are not on GitHub"
+  elif [ -n "$(git -C "$1" stash list)" ]; then echo "it has stashed changes"
+  fi
+}
+
+uninstall() {
+  if ! grep -q '^name = "blender-mcp"' "$INSTALL_DIR/pyproject.toml" 2>/dev/null; then
+    echo "Blender MCP is not installed in $INSTALL_DIR. For another folder set BLENDER_MCP_HOME. Nothing was removed." >&2
+    exit 1
+  fi
+  export PATH="$HOME/.local/bin:$PATH"
+  if ! command -v uv >/dev/null 2>&1; then
+    echo "uv is needed to uninstall: https://docs.astral.sh/uv/" >&2
+    exit 1
+  fi
+  temp="$(mktemp -d)"
+  if [ -f "$INSTALL_DIR/site/public/uninstall.py" ]; then
+    cp "$INSTALL_DIR/site/public/uninstall.py" "$temp/uninstall.py"
+  else
+    curl -LsSf "https://axcel-blade.github.io/Blender-MCP/uninstall.py" -o "$temp/uninstall.py"
+  fi
+  # Outside the clone, so that its own Python is not used.
+  if ! (cd "$temp" && uv run --no-project python uninstall.py "$INSTALL_DIR" </dev/null); then
+    rm -rf "$temp"
+    echo "Could not remove Blender MCP from the AI clients. The folder $INSTALL_DIR was kept." >&2
+    exit 1
+  fi
+  rm -rf "$temp"
+
+  why="$(unsaved_work "$INSTALL_DIR")"
+  if [ -n "$why" ]; then
+    echo "Kept $INSTALL_DIR, because $why. Delete it yourself if you do not need it."
+  else
+    cd "$HOME"
+    rm -rf "$INSTALL_DIR"
+    echo "Removed $INSTALL_DIR"
+  fi
+  echo "Blender MCP was removed. Restart your AI clients."
+  echo "Not touched: Git, uv, Python, and the .blender-mcp.bak copies of client configs."
+}
+
+if [ "${1:-}" = "--uninstall" ] || [ "${BLENDER_MCP_UNINSTALL:-}" = "1" ]; then
+  uninstall
+  exit 0
+fi
 
 echo "Blender MCP installer"
 echo "Install dir: $INSTALL_DIR"
