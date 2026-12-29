@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-29
+
 ### Added
 
 - Example client configs for Claude Desktop, Cursor and VS Code, for Windows and macOS (`examples/`), and `docs/CLIENTS.md`.
