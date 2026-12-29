@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Example client configs for Claude Desktop, Cursor and VS Code, for Windows and macOS (`examples/`), and `docs/CLIENTS.md`.
 - `docs/LIMITATIONS.md` and `docs/TEST_REPORT.md`. They say that macOS is not tested in Blender.
 - CI runs the tests and the installers on Windows and macOS.
+- The website has the documentation, and instructions to uninstall for Windows, macOS and Linux.
 
 ### Fixed
 

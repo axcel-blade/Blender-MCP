@@ -121,7 +121,6 @@ waits for your feedback. Photoreal requests use `get_guide("realism")` instead.
 | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | What it cannot do |
 | [docs/TEST_REPORT.md](docs/TEST_REPORT.md) | What was tested, and where |
 | [docs/TOOLS.md](docs/TOOLS.md) | MCP tools overview |
-| [docs/SECURITY.md](docs/SECURITY.md) | Technical security controls |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common failures |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Git Flow & contribution guide |
