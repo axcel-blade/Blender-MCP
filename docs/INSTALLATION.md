@@ -101,6 +101,28 @@ Use this if you'd rather not run an installer script. You need uv, Git and Blend
 
 5. Fully quit and reopen your MCP client.
 
+## Uninstall
+
+Quit your AI clients first.
+
+**Windows (PowerShell):**
+
+```powershell
+& ([scriptblock]::Create((irm https://axcel-blade.github.io/Blender-MCP/install.ps1))) -Uninstall
+```
+
+**macOS / Linux:**
+
+```bash
+curl -LsSf https://axcel-blade.github.io/Blender-MCP/install.sh | sh -s -- --uninstall
+```
+
+This removes the `blender-mcp` entries from your AI clients, the add-on from Blender, and the install folder. For a custom folder, set `BLENDER_MCP_HOME` first. The
+folder stays if it has changed files, stashes or commits that are not on GitHub. Client entries that start another copy of the server
+stay too, and so do Git, uv, Python, Node.js and pnpm.
+
+From a local clone, run its installer with `-Uninstall` (macOS and Linux: `--uninstall`). It keeps the clone.
+
 ## MCP clients
 
 Configure a `blender` server entry that runs:

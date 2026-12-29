@@ -116,4 +116,12 @@ log "Linux clone installer via bash"
 bash "$REPO/installers/linux/install.sh"
 check "$REPO" || fail "installers/linux/install.sh produced wrong configs"
 
+log "Uninstall from the clone, then with the one-line installer"
+bash "$REPO/installers/linux/install.sh" --uninstall
+if grep -rq '"blender-mcp"' "$HOME/.cursor/mcp.json" "$HOME/.config/Claude/claude_desktop_config.json" "$HOME/.gemini/config/mcp_config.json"; then fail "client entries left"; fi
+grep -q '"other"' "$HOME/.cursor/mcp.json" || fail "another server was removed"
+if [ -e "$HOME/.config/blender/4.2/scripts/addons/blender_mcp_addon" ]; then fail "add-on left"; fi
+sh -s -- --uninstall < "$REPO/site/public/install.sh"
+if [ -e "$INSTALL_DIR" ]; then fail "install folder left"; fi
+
 log "PASS"

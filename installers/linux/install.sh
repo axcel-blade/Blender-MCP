@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+
+if [[ "${1:-}" == "--uninstall" ]]; then
+  uv run --no-project python "$ROOT/site/public/uninstall.py" "$ROOT"
+  echo "Done. Restart your AI clients. To finish, delete $ROOT."
+  exit 0
+fi
+
 echo "Blender MCP installer (Linux)"
 
 BRANCH="${BLENDER_MCP_BRANCH:-main}"
