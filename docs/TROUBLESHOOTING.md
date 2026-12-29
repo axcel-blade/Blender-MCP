@@ -8,6 +8,7 @@
 | Script permission denied | Set addon script permission to confirmation/trusted intentionally. |
 | Timeout | Break work into smaller steps; raise request timeout. |
 | No screenshot | Ensure a 3D Viewport is visible in Blender. |
+| macOS: the client says `uv` is not found | Use the full path of `uv` ([CLIENTS.md](CLIENTS.md#macos-uv-is-not-found)). |
 | MCP client doesn't see tools | Restart the client after config changes; run only one Blender MCP server instance. |
 | Panel says RUNNING but clients still fail | Press **Stop**, then **Start**, or restart Blender. Use **Connection Test** (probes TCP). Stale state after an accept-loop crash is recovered automatically on Start in current builds. |
 | `Unknown command` after disable/enable | Fixed in current builds by reloading handler modules on register. Update/reinstall the addon, or restart Blender once. |

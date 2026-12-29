@@ -1,18 +1,24 @@
+# Hot-reload docs site: docker compose -f site/docker-compose.dev.yml up --build
+# -> http://localhost:4321/  Edits to docs/*.md and site/ reload live.
 services:
   site-dev:
     build:
-      context: .
-      dockerfile: Dockerfile.dev
+      context: ..
+      dockerfile: site/Dockerfile.dev
     image: blender-mcp-site:dev
     ports:
       - "4321:4321"
     volumes:
-      - .:/app
-      - site_node_modules:/app/node_modules
+      - ../docs:/repo/docs
+      - ../pyproject.toml:/repo/pyproject.toml:ro
+      - .:/repo/site
+      # Keep the container's Linux node_modules; never mount the host's.
+      - site_node_modules:/repo/site/node_modules
     environment:
       ASTRO_SITE: http://localhost:4321
       ASTRO_BASE: /
-    command: pnpm dev --host 0.0.0.0 --port 4321
+      # File watching across Docker Desktop bind mounts (Windows/macOS).
+      CHOKIDAR_USEPOLLING: "true"
 
 volumes:
   site_node_modules:

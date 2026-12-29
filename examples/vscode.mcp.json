@@ -1,0 +1,14 @@
+{
+  "servers": {
+    "blender-mcp": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "C:/path/to/Blender-MCP",
+        "blender-mcp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "blender-mcp": {
+      "command": "/Users/YOU/.local/bin/uv",
+      "args": [
+        "run",
+        "--directory",
+        "/Users/YOU/Blender-MCP",
+        "blender-mcp"
+      ]
+    }
+  }
+}

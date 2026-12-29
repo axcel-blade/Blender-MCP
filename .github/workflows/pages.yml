@@ -7,7 +7,13 @@ on:
       - main
     paths:
       - "site/**"
+      - "docs/**"
       - "pyproject.toml"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "docs/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -19,7 +25,7 @@ permissions:
 # Serialize deploys; never cancel an in-flight Pages deployment (deploy-pages
 # otherwise aborts with "The operation was canceled" when CD + push race).
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: false
 
 jobs:
@@ -49,13 +55,18 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Check
+        run: pnpm check
+
       - name: Build
         run: pnpm build
 
       - name: Setup Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
           path: site/dist
@@ -64,6 +75,7 @@ jobs:
   # artifact API before the upload is visible ("No artifacts named github-pages").
   deploy:
     name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
