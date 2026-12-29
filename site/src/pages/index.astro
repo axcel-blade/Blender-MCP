@@ -41,6 +41,13 @@ const macRemove = `curl -LsSf ${site}/install.sh | sh -s -- --uninstall`;
           <code>{winCmd}</code>
           <button class="copy" type="button" data-copy={winCmd}>Copy</button>
         </div>
+        <h4>After install</h4>
+        <ol class="steps">
+          <li>Open <strong>Blender</strong> and enable <strong>Blender MCP</strong> in <strong>Edit &gt; Preferences &gt; Add-ons</strong>.</li>
+          <li>In the 3D Viewport, press <kbd>N</kbd>, open the <strong>Blender MCP</strong> tab and click <strong>Start</strong>.</li>
+          <li>Fully quit and reopen your AI client.</li>
+          <li>Ask: <em>"Check the Blender add-on status, then describe the open scene."</em></li>
+        </ol>
       </div>
       <div class="card">
         <h3>macOS / Linux</h3>
@@ -56,6 +63,13 @@ const macRemove = `curl -LsSf ${site}/install.sh | sh -s -- --uninstall`;
           <code>{unixCmd}</code>
           <button class="copy" type="button" data-copy={unixCmd}>Copy</button>
         </div>
+        <h4>After install</h4>
+        <ol class="steps">
+          <li>Open <strong>Blender</strong> and enable <strong>Blender MCP</strong> in <strong>Edit &gt; Preferences &gt; Add-ons</strong>.</li>
+          <li>In the 3D Viewport, press <kbd>N</kbd>, open the <strong>Blender MCP</strong> tab and click <strong>Start</strong>.</li>
+          <li>Fully quit and reopen your AI client.</li>
+          <li>Ask: <em>"Check the Blender add-on status, then describe the open scene."</em></li>
+        </ol>
       </div>
     </div>
     <p class="note">
@@ -64,14 +78,6 @@ const macRemove = `curl -LsSf ${site}/install.sh | sh -s -- --uninstall`;
       <a href={href("/install.ps1")}>install.ps1</a>, <a href={href("/install.sh")}>install.sh</a>.
       <a href={href("/docs/installation/")}>Details</a>.
     </p>
-    <div class="card" style="margin-top: 14px;">
-      <h3>After install</h3>
-      <ol class="steps">
-        <li>Blender → Edit → Preferences → Add-ons → enable <strong>Blender MCP</strong>.</li>
-        <li>3D Viewport → press <kbd>N</kbd> → <strong>Blender MCP</strong> → Start.</li>
-        <li>Fully quit and reopen your MCP client.</li>
-      </ol>
-    </div>
     <div class="card" style="margin-top: 14px;">
       <h3>Manual install</h3>
       <p>Needs <a href="https://docs.astral.sh/uv/">uv</a>, Git and Blender 3.6+ (4.x recommended). Use uv, not pip.</p>
@@ -84,7 +90,7 @@ const macRemove = `curl -LsSf ${site}/install.sh | sh -s -- --uninstall`;
           Edit → Preferences → Add-ons → Install….</li>
         <li>Add a <code>blender</code> server to your MCP client that runs
           <code>uv run --directory /path/to/Blender-MCP blender-mcp</code>.</li>
-        <li>Then follow the <strong>After install</strong> steps above.</li>
+        <li>Then follow the <strong>After install</strong> steps for your system above.</li>
       </ol>
       <p class="note">Full guide: <a href={href("/docs/installation/#manual-install")}>manual install</a>.</p>
     </div>
