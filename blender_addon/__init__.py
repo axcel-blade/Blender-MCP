@@ -3,7 +3,7 @@
 bl_info = {
     "name": "Blender MCP",
     "author": "AXCEL BLADE",
-    "version": (1, 11, 1),
+    "version": (1, 11, 2),
     "blender": (3, 6, 0),
     "location": "View3D > Sidebar > Blender MCP",
     "description": "Connect Blender to MCP-compatible AI clients over a local bridge",
@@ -11,7 +11,7 @@ bl_info = {
     "doc_url": "https://github.com/axcel-blade/Blender-MCP",
 }
 
-ADDON_VERSION = "1.11.1"
+ADDON_VERSION = "1.11.2"
 
 _modules = (
     "preferences",

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.11.2] - 2026-12-29
+
 ### Changed
 
 - The website shows the steps after installing under both Windows and macOS.
