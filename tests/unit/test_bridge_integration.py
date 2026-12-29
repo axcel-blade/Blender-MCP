@@ -340,7 +340,10 @@ async def _fake_addon(handle_requests):
         await reader.readline()  # auth
         writer.write(b'{"type": "response", "id": "", "success": true, "result": {}}\n')
         await writer.drain()
-        await handle_requests(reader, writer)
+        try:
+            await handle_requests(reader, writer)
+        finally:
+            writer.close()  # Python 3.12 waits for open connections in Server.wait_closed()
 
     server = await asyncio.start_server(handle, "127.0.0.1", 0)
     return server, server.sockets[0].getsockname()[1]
