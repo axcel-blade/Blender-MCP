@@ -1,0 +1,47 @@
+name: Installer
+
+# Runs the installers end to end on Windows and macOS, in a made-up user folder.
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths: &paths
+      - "site/public/**"
+      - "installers/**"
+      - "tests/installer/**"
+      - "src/blender_mcp/cli.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
+      - ".github/workflows/installer.yml"
+  push:
+    branches: [main, develop]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Installer (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install, update and uninstall
+        run: uv run --no-project python tests/installer/run_installers.py

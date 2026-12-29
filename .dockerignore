@@ -1,0 +1,8 @@
+# The Docker build context is the repository root (site/Dockerfile*). Send only what the site needs.
+*
+!docs
+!site
+!pyproject.toml
+site/node_modules
+site/dist
+site/.astro

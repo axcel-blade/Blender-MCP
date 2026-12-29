@@ -228,7 +228,7 @@ function Set-JsonMcpServer([string]$ConfigPath, [string]$RootKey, $Entry) {
     if (-not (Test-Path $dir)) { return }
     $json = $null
     if (Test-Path $ConfigPath) {
-        $raw = Get-Content $ConfigPath -Raw
+        $raw = Get-Content $ConfigPath -Raw -Encoding UTF8
         if ($raw -and $raw.Trim()) {
             try { $json = $raw | ConvertFrom-Json } catch {
                 Write-Warning "Skipped $ConfigPath (not plain JSON; comments?). Add blender-mcp manually."

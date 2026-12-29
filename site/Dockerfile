@@ -1,30 +1,36 @@
 # syntax=docker/dockerfile:1
+# Docs site (Astro -> static files -> nginx). Build from the REPOSITORY ROOT: the site renders
+# ../docs/*.md, and reads ../pyproject.toml.
+#   docker build -f site/Dockerfile -t blender-mcp-site .
+#   docker compose -f site/docker-compose.yml up --build      -> http://localhost:8080/
 
 # --- build ---
 FROM node:22-alpine AS build
-WORKDIR /app
+WORKDIR /repo
 
 RUN corepack enable && corepack prepare pnpm@10.15.1 --activate
 
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+COPY site/package.json site/pnpm-lock.yaml site/
+RUN pnpm --dir site install --frozen-lockfile
 
-COPY . .
+COPY pyproject.toml ./
+COPY docs ./docs
+COPY site ./site
 
-# Docker local default: site at http://localhost:8080/
-# Pass ASTRO_BASE=/Blender-MCP for GitHub Pages path parity.
+# Local default: site at http://localhost:8080/.
+# Use ASTRO_BASE=/Blender-MCP for GitHub Pages path parity.
 ARG ASTRO_SITE=http://localhost:8080
 ARG ASTRO_BASE=/
 ENV ASTRO_SITE=$ASTRO_SITE \
     ASTRO_BASE=$ASTRO_BASE
 
-RUN pnpm build
+RUN pnpm --dir site build
 
 # --- runtime ---
 FROM nginx:1.27-alpine AS runtime
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+COPY site/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /repo/site/dist /usr/share/nginx/html
 
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

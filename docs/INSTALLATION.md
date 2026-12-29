@@ -131,7 +131,7 @@ Configure a `blender` server entry that runs:
 uv run --directory /path/to/Blender-MCP blender-mcp
 ```
 
-Replace `/path/to/Blender-MCP` with the full path to your clone. Fully quit and reopen the client after editing MCP config.
+Replace `/path/to/Blender-MCP` with the full path to your clone. Ready-made files for Windows and macOS are in [CLIENTS.md](CLIENTS.md). Fully quit and reopen the client after editing MCP config.
 
 ## Enabling GitHub Pages (maintainers)
 
@@ -168,10 +168,10 @@ docker compose -f docker-compose.dev.yml up --build
 # http://localhost:4321/
 ```
 
-Build args (optional):
+Build args (optional), from the repository folder:
 
 ```bash
-docker build \
+docker build -f site/Dockerfile \
   --build-arg ASTRO_SITE=https://axcel-blade.github.io \
   --build-arg ASTRO_BASE=/Blender-MCP \
   -t blender-mcp-site \
