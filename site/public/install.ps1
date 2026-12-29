@@ -1,8 +1,13 @@
 # Blender MCP remote installer for Windows
 # Usage:
 #   irm https://axcel-blade.github.io/Blender-MCP/install.ps1 | iex
+#   & ([scriptblock]::Create((irm https://axcel-blade.github.io/Blender-MCP/install.ps1))) -Uninstall
 # Save this file as UTF-8 without BOM. A BOM breaks irm|iex on Windows PowerShell 5.1.
 
+param(
+    # Remove Blender MCP instead of installing it.
+    [switch]$Uninstall
+)
 $ErrorActionPreference = "Stop"
 
 $RepoUrl = "https://github.com/axcel-blade/Blender-MCP.git"
@@ -11,6 +16,57 @@ $InstallDir = if ($env:BLENDER_MCP_HOME) {
     $env:BLENDER_MCP_HOME
 } else {
     Join-Path $env:USERPROFILE "Blender-MCP"
+}
+
+# ---------------------------------------------------------------- uninstall
+# Says what would be lost if the clone was deleted. Empty: nothing.
+function Get-UnsavedWork([string]$Dir) {
+    $ErrorActionPreference = "Continue"
+    if (git -C $Dir status --porcelain -- . ":(exclude)uv.lock" 2>$null) { return "it has changed files" }
+    if (git -C $Dir log --branches --not --remotes --oneline 2>$null) { return "it has commits that are not on GitHub" }
+    if (git -C $Dir stash list 2>$null) { return "it has stashed changes" }
+}
+
+function Uninstall-Server {
+    $project = Join-Path $InstallDir "pyproject.toml"
+    if (-not ((Test-Path $project) -and ((Get-Content $project -Raw) -match '(?m)^name = "blender-mcp"'))) {
+        throw "Blender MCP is not installed in $InstallDir. For another folder set BLENDER_MCP_HOME. Nothing was removed."
+    }
+    $dir = (Resolve-Path $InstallDir).Path
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { $env:Path = "$(Join-Path $env:USERPROFILE '.local\bin');$env:Path" }
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw "uv is needed to uninstall: https://docs.astral.sh/uv/" }
+
+    $temp = Join-Path ([IO.Path]::GetTempPath()) ("blender-mcp-uninstall-" + [guid]::NewGuid().ToString("N"))
+    [void](New-Item -ItemType Directory $temp)
+    Push-Location $temp  # outside the clone, so that nothing in it is in use
+    try {
+        $script = Join-Path $dir "site\public\uninstall.py"
+        if (Test-Path $script) { Copy-Item $script "uninstall.py" }
+        else { Invoke-WebRequest "https://axcel-blade.github.io/Blender-MCP/uninstall.py" -OutFile "uninstall.py" -UseBasicParsing }
+        uv run --no-project python "uninstall.py" $dir
+        if ($LASTEXITCODE -ne 0) { throw "Could not remove Blender MCP from the AI clients. The folder $dir was kept." }
+    } finally {
+        Pop-Location
+        Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    $why = if (-not (Test-Path (Join-Path $dir ".git"))) { "it is not a Git clone" }
+        elseif (-not (Get-Command git -ErrorAction SilentlyContinue)) { "Git is not there to check it for changes" }
+        else { Get-UnsavedWork $dir }
+    if ($why) {
+        Write-Warning "Kept $dir, because $why. Delete it yourself if you do not need it."
+    } else {
+        if ($PWD.Path.StartsWith($dir, [StringComparison]::OrdinalIgnoreCase)) { Set-Location $env:USERPROFILE }
+        try { Remove-Item $dir -Recurse -Force } catch { throw "Some files are in use. Quit your AI clients and run this again. ($_)" }
+        Write-Host "Removed $dir"
+    }
+    Write-Host "Blender MCP was removed. Restart your AI clients." -ForegroundColor Green
+    Write-Host "Not touched: Git, uv, Python, Node.js, pnpm, and the .blender-mcp.bak copies of client configs."
+}
+
+if ($Uninstall -or $env:BLENDER_MCP_UNINSTALL -eq "1") {
+    Uninstall-Server
+    return
 }
 
 Write-Host "Blender MCP installer for Windows" -ForegroundColor Cyan
